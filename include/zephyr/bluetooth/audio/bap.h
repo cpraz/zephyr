@@ -234,15 +234,29 @@ enum {
 	BT_BAP_QOS_CFG(_interval, BT_BAP_QOS_CFG_FRAMING_FRAMED, BT_BAP_QOS_CFG_2M, _sdu, _rtn,    \
 		       _latency, _pd)
 
-/** @brief QoS configuration structure. */
+/**
+ * @brief QoS configuration structure.
+ *
+ * How the configuration is obtained and updated depends on the role:
+ *
+ * - Unicast client: bt_bap_unicast_group_create() stores the supplied values.
+ *   Modifying the supplied structure afterwards does not change the group.
+ *   To update the group, use bt_bap_unicast_group_reconfig() before any CIS in the group
+ *   has been connected. Call bt_bap_stream_qos() to configure the remote endpoints with
+ *   the group's values; the endpoints must be in a state that permits QoS configuration.
+ * - Unicast server: the client supplies the QoS configuration. The server application can
+ *   accept or reject it through the QoS callback in @ref bt_bap_unicast_server_cb. Once
+ *   accepted, it is stored in the stream's endpoint and can be updated by a subsequent
+ *   client QoS request in a state that permits QoS configuration.
+ * - Broadcast source: bt_bap_broadcast_source_create() copies the supplied values.
+ *   Use bt_bap_broadcast_source_reconfig() to update them while the source is stopped.
+ * - Broadcast sink: the presentation delay is obtained from the BASE and the other available
+ *   values are obtained from BIGInfo when setting up the stream. They are not configurable
+ *   by the sink application.
+ */
 struct bt_bap_qos_cfg {
 	/**
 	 * @brief Presentation Delay in microseconds
-	 *
-	 * This value can be changed up and until bt_bap_stream_qos() has been called.
-	 * Once a stream has been QoS configured, modifying this field does not modify the value.
-	 * It is however possible to modify this field and call bt_bap_stream_qos() again to update
-	 * the value, assuming that the stream is in the correct state.
 	 *
 	 * Value range 0 to @ref BT_AUDIO_PD_MAX.
 	 */
@@ -250,10 +264,6 @@ struct bt_bap_qos_cfg {
 
 	/**
 	 * @brief Connected Isochronous Group (CIG) parameters
-	 *
-	 * The fields in this struct affect the value sent to the controller via HCI
-	 * when creating the CIG. Once the group has been created with
-	 * bt_bap_unicast_group_create(), modifying these fields will not affect the group.
 	 */
 	struct {
 		/** QoS Framing */
